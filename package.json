@@ -10,7 +10,6 @@
     "db:studio": "prisma studio"
   },
   "dependencies": {
-    "@anthropic-ai/sdk": "^1.17.0",
     "@prisma/client": "^6.0.0",
     "@types/better-sqlite3": "^9.6.0",
     "better-sqlite3": "^13.2.0",

@@ -1,9 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
-import Anthropic from "@anthropic-ai/sdk";
+import { spawnSync } from "child_process";
 import { readFileSync } from "fs";
 import { join } from "path";
-
-const client = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY });
 
 function loadPostTips(): string {
   try {
@@ -14,14 +12,10 @@ function loadPostTips(): string {
 }
 
 export async function POST(req: NextRequest) {
-  if (!process.env.ANTHROPIC_API_KEY) {
-    return NextResponse.json({ error: "ANTHROPIC_API_KEY not set" }, { status: 500 });
-  }
-
   const { signal, profile } = await req.json();
   const postTips = loadPostTips();
 
-  const systemPrompt = `You write LinkedIn posts for ${profile?.displayName || "an SEI consultant"}.
+  const prompt = `You write LinkedIn posts for ${profile?.displayName || "an SEI consultant"}.
 
 About them:
 - Role: ${profile?.role || "Solutions Architect / Consultant"}
@@ -31,34 +25,40 @@ About them:
 
 SEI (Systems Evolution Inc.) is a technology consulting firm. Posts should position the author as a knowledgeable consultant who can help clients navigate these market developments — subtly selling consulting capability without hard selling.
 
-LinkedIn writing guidelines to follow strictly:
+LinkedIn writing guidelines:
 ${postTips}
 
-Write a post that:
-1. Speaks to the signal/article with a consultant's perspective — what does this mean for enterprise clients?
-2. Shows expertise without being a press release recap
-3. Invites engagement with a genuine question or observation, not a rhetorical hook
-4. Is 150–300 words max
-5. No em-dashes, no emojis, no hashtags
-6. Sounds like a real person, not marketing copy
-7. Does not start with "I" — vary the opening
-
-Return only the post text, nothing else.`;
-
-  const userPrompt = `Write a LinkedIn post reacting to this signal:
+Write a LinkedIn post reacting to this signal:
 
 Title: ${signal.title}
 Summary: ${signal.summary}
 ${signal.url ? `Source: ${signal.url}` : ""}
-${signal.topic ? `Topic area: ${signal.topic}` : ""}`;
+${signal.topic ? `Topic area: ${signal.topic}` : ""}
 
-  const message = await client.messages.create({
-    model: "claude-haiku-4-5-20251001",
-    max_tokens: 600,
-    messages: [{ role: "user", content: userPrompt }],
-    system: systemPrompt,
-  });
+Requirements:
+- 150–300 words max
+- No em-dashes, no emojis, no hashtags
+- Sounds like a real person, not marketing copy
+- Do not start with "I"
+- Invite genuine engagement, not a rhetorical hook
+- Show consulting expertise without being a press release recap
 
-  const text = message.content[0].type === "text" ? message.content[0].text : "";
-  return NextResponse.json({ content: text });
+Return only the post text, nothing else.`;
+
+  const result = spawnSync(
+    "claude",
+    ["-p", "--model", "claude-haiku-4-5-20251001", "--tools", "", "--strict-mcp-config"],
+    {
+      input: prompt,
+      encoding: "utf8",
+      timeout: 60000,
+    }
+  );
+
+  if (result.status !== 0) {
+    const detail = result.stderr?.trim() || result.stdout?.trim() || "claude CLI failed";
+    return NextResponse.json({ error: detail }, { status: 500 });
+  }
+
+  return NextResponse.json({ content: result.stdout.trim() });
 }

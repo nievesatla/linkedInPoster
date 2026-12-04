@@ -1,69 +1,66 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+# Commit Messages
+Under no circumstance can you add author notes to commit messages
+
 # linkedInPoster
 
-Signal-driven LinkedIn post manager. Watches for current events matching the user's topics, suggests AI-drafted posts, and can auto-post on a schedule.
+Signal-driven LinkedIn post manager. Pulls recent high-strength business signals, lets the user draft a post from one, and publishes to LinkedIn. Auto-post on a schedule is planned (toggle exists, no scheduler yet). Roadmap lives in `TASKS.md`.
 
 ## Stack
 
-- **Framework**: Next.js 15 (App Router) + TypeScript + Tailwind CSS
-- **Database**: SQLite via Prisma
-- **Auth**: LinkedIn OAuth 2.0 (single user)
-- **Port**: 3002
+Next.js 15 (App Router) + React 19 + TypeScript + Tailwind 3, Prisma 6 on SQLite, LinkedIn OAuth 2.0 (single user). Port **3002**, bound to `0.0.0.0`.
 
 ## Commands
 
 ```bash
-npm install              # install dependencies
-npm run db:migrate       # run Prisma migrations (first time + schema changes)
+npm install
+npm run db:migrate       # prisma migrate dev — first run + every schema change
 npm run dev              # dev server on :3002
-npm run build            # production build
+npm run build            # prisma generate && next build
 npm run start            # production server on :3002
-npm run db:studio        # Prisma Studio GUI
+npm run db:studio        # Prisma Studio
+npx tsc --noEmit         # type-check (there is no lint or test script)
 ```
+
+## Running on the Pi
+
+The app runs as the systemd unit `linkedin-poster` (`linkedin-poster.service`, gitignored). It runs **`npm run dev`** as user `claude-telegram` and appends stdout/stderr to `dev.log`. That means it hot-reloads on file edits, so saved changes go live right away. Restart with `sudo systemctl restart linkedin-poster`. Check `dev.log` for request status codes and errors.
 
 ## Setup (first time)
 
-1. Copy `.env.example` to `.env` and fill in LinkedIn credentials.
-2. Create LinkedIn app at https://www.linkedin.com/developers/apps
-   - Add products: "Share on LinkedIn" + "Sign In with LinkedIn using OpenID Connect"
-   - Authorized redirect URI: `{APP_URL}/api/auth/linkedin/callback`
-   - Required scopes: `openid profile email w_member_social`
-3. `npm run db:migrate` to initialize the database.
-4. `npm run dev` and visit `/` — click "Connect LinkedIn" banner.
+1. Copy `.env.example` to `.env`. Vars: `LINKEDIN_CLIENT_ID`, `LINKEDIN_CLIENT_SECRET`, `LINKEDIN_REDIRECT_URI`, `NEXT_PUBLIC_APP_URL`, `DATABASE_URL`.
+2. LinkedIn app (https://www.linkedin.com/developers/apps): add the "Share on LinkedIn" and "Sign In with LinkedIn using OpenID Connect" products. The redirect URI must match `LINKEDIN_REDIRECT_URI` exactly. Scopes are `openid profile email w_member_social`.
+3. `npm run db:migrate`, then visit `/` and click "Connect LinkedIn".
+
+`prisma/migrations/` and `*.db` are gitignored, so migrations are local-only. A fresh checkout builds its schema from `schema.prisma` through `db:migrate`.
 
 ## Architecture
 
-```
-src/
-  app/
-    page.tsx                  # Dashboard — signal cards + auto-post toggle
-    settings/page.tsx         # User profile, posting tone, signal topic prefs
-    api/
-      auth/linkedin/route.ts  # OAuth initiation + callback handler
-      signals/route.ts        # Fetch/cache signals
-      posts/route.ts          # Create drafts + publish to LinkedIn
-      settings/route.ts       # Read/write user profile + signal prefs
-      autopost/route.ts       # Toggle auto-post on/off
-  components/
-    SignalCard.tsx             # Expandable signal card with post preview trigger
-    PostPreview.tsx            # Post editor modal with LinkedIn preview
-    AutoPostToggle.tsx         # Slider toggle for auto-post mode
-  lib/
-    linkedin.ts               # LinkedIn API client (OAuth, profile, createPost)
-    signals.ts                # Signal fetching (stub — wire up real source)
-    db.ts                     # Prisma singleton
-prisma/
-  schema.prisma               # DB schema
-```
+**Single-user model.** `LinkedInAccount` and `UserProfile` are singleton rows hard-coded to `id: 1`. Every route reads and upserts `where: { id: 1 }`. Keep that convention unless you're deliberately adding multi-user support.
 
-## Key stubs to replace
+**Signal flow** (`GET /api/signals` → `src/lib/signals.ts`):
+- The route returns cached `Signal` rows whose `expiresAt` is in the future. If none are left, it calls `fetchSignals()` and stores the results with a 4-hour expiry.
+- `fetchSignals()` is **not a stub**. It opens a separate project's database read-only through `better-sqlite3`: `/mnt/charlie/clt-bd-intel/data/charlie.db`, table `signals`, last 14 days, `strength >= 0.7`, top 20. That data belongs to the Charlie BD-intel project. Never write to it.
+- The `topics` argument (from `SignalPreference`) is currently ignored, so preferences don't filter signals yet.
 
-- `src/lib/signals.ts` — `fetchSignals()` returns mock data. Wire up real news/events source.
-- `src/components/SignalCard.tsx` — `generateDraftPost()` does string interpolation. Replace with Claude API call using user profile context.
+**Draft → publish flow:**
+- `SignalCard.tsx` builds the draft with `generateDraftPost()`, which is plain string interpolation. The planned Claude API replacement should use the `UserProfile` fields (role, industry, bio, postingTone).
+- `linkedinPostTips.md` (untracked) holds LinkedIn writing guidance meant to feed that prompt.
+- `PostPreview.tsx` POSTs to `/api/posts` with `{ signalId, content, linkUrl, publish }`.
+- The route always creates a `Post` row first, with status `draft`, or `queued` if publishing. When publishing, it calls `createPost()` and then sets status to `posted` (with `linkedInPostId`) or to `failed` (with `errorMsg`).
 
-## LinkedIn API notes
+**LinkedIn client** (`src/lib/linkedin.ts`):
+- Posts go to the legacy **`POST https://api.linkedin.com/v2/ugcPosts`** with the header `X-Restli-Protocol-Version: 2.0.0`. Not `/rest/`. The post ID comes back in the `x-restli-id` header.
+- The author URN is `urn:li:person:{linkedInId}`, where `linkedInId` is the OIDC `sub` from `/v2/userinfo`.
+- `shareMediaCategory` is `ARTICLE` when there's a `linkUrl`, `IMAGE` when there's a `mediaAssetUrn`, otherwise `NONE`. Image upload (`POST /v2/assets?action=registerUpload`) isn't implemented yet.
+- Post text is limited to 3000 characters.
 
-- Posts go via `POST /rest/ugcPosts` with `X-Restli-Protocol-Version: 2.0.0`.
-- `w_member_social` scope is required for posting.
-- Access tokens expire in 60 days. Refresh tokens are issued if `r_liteprofile` is in scope and offline access is requested — handle in `api/auth/linkedin/route.ts`.
-- Media upload: use `POST /v2/assets?action=registerUpload` before attaching images.
-- 3000 character limit on post text.
+**OAuth:**
+- `/api/auth/linkedin` redirects the user to LinkedIn.
+- `/api/auth/linkedin/callback` exchanges the code, fetches the profile and upserts the account. It then redirects to `/?auth=success` or `/?auth_error=...`.
+- The `state` param is generated but never checked in the callback.
+- Access tokens last 60 days. There is no refresh flow: when the token expires, `/api/posts` returns 401 and the user has to reconnect. LinkedIn only issues refresh tokens to approved partner apps, so expect `refreshToken` to be null.
+
+**Settings:** `PATCH /api/settings` upserts the profile fields. If the body includes `signalPreferences`, it **deletes all existing preferences and recreates them** from the request. `POST /api/autopost` with `{ enabled }` flips `autoPostEnabled`. Nothing reads that flag yet.

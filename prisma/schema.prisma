@@ -57,7 +57,8 @@ model Signal {
   source      String?  // e.g. "Reuters", "TechCrunch"
   topic       String?
   fetchedAt   DateTime @default(now())
-  expiresAt   DateTime // signals get stale
+  expiresAt   DateTime
+  rejected    Boolean  @default(false)
 
   posts       Post[]
 }

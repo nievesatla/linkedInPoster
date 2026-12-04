@@ -12,32 +12,80 @@ interface Signal {
   topic?: string | null;
 }
 
+interface Profile {
+  displayName?: string;
+  role?: string;
+  industry?: string;
+  bio?: string;
+  postingTone?: string;
+}
+
 interface Props {
   signal: Signal;
   authorName: string;
   authorHeadline?: string;
   authorAvatar?: string;
+  profile?: Profile;
+  onReject: (id: number) => void;
 }
 
-function generateDraftPost(signal: Signal, authorName: string): string {
-  // Stub — replace with Claude API call once signal-to-post generation is wired up
-  return `${signal.title}\n\n${signal.summary}\n\n${signal.url ? `Read more: ${signal.url}` : ""}\n\n#LinkedIn #${signal.topic ?? "Industry"}`.trim();
-}
-
-export default function SignalCard({ signal, authorName, authorHeadline, authorAvatar }: Props) {
+export default function SignalCard({
+  signal,
+  authorName,
+  authorHeadline,
+  authorAvatar,
+  profile,
+  onReject,
+}: Props) {
   const [expanded, setExpanded] = useState(false);
   const [showPreview, setShowPreview] = useState(false);
+  const [draft, setDraft] = useState<string | null>(null);
+  const [generating, setGenerating] = useState(false);
+  const [rejecting, setRejecting] = useState(false);
 
-  const draft = generateDraftPost(signal, authorName);
+  async function handleExpand() {
+    setExpanded((v) => {
+      if (!v && !draft) loadDraft();
+      return !v;
+    });
+  }
+
+  async function loadDraft() {
+    setGenerating(true);
+    try {
+      const res = await fetch("/api/generate-post", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ signal, profile }),
+      });
+      const data = await res.json();
+      setDraft(data.content ?? "");
+    } catch {
+      setDraft("");
+    } finally {
+      setGenerating(false);
+    }
+  }
+
+  async function handleReject(e: React.MouseEvent) {
+    e.stopPropagation();
+    setRejecting(true);
+    await fetch(`/api/signals/${signal.id}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ rejected: true }),
+    });
+    onReject(signal.id);
+  }
 
   return (
     <>
-      <div
-        className="bg-white rounded-xl border border-gray-200 shadow-sm hover:shadow-md transition-shadow cursor-pointer"
-        onClick={() => setExpanded((v) => !v)}
-      >
+      <div className="bg-white rounded-xl border border-gray-200 shadow-sm hover:shadow-md transition-shadow">
         <div className="p-5">
-          <div className="flex items-start justify-between gap-3">
+          <div
+            className="flex items-start justify-between gap-3 cursor-pointer"
+            onClick={handleExpand}
+          >
             <div className="flex-1">
               {signal.topic && (
                 <span className="inline-block text-xs font-medium text-linkedin bg-blue-50 rounded-full px-2 py-0.5 mb-2">
@@ -67,27 +115,43 @@ export default function SignalCard({ signal, authorName, authorHeadline, authorA
                 </a>
               )}
 
-              {/* Suggested post preview (collapsed) */}
+              {/* Suggested post */}
               <div className="mt-4 bg-gray-50 rounded-lg p-3">
                 <div className="text-xs font-medium text-gray-500 mb-1">Suggested post</div>
-                <p className="text-sm text-gray-700 line-clamp-3">{draft}</p>
+                {generating ? (
+                  <div className="text-sm text-gray-400 animate-pulse">Generating...</div>
+                ) : (
+                  <p className="text-sm text-gray-700 line-clamp-4 whitespace-pre-wrap">
+                    {draft ?? ""}
+                  </p>
+                )}
               </div>
 
-              <button
-                onClick={(e) => {
-                  e.stopPropagation();
-                  setShowPreview(true);
-                }}
-                className="mt-3 w-full py-2 text-sm text-white bg-linkedin rounded-lg hover:bg-blue-700 transition-colors"
-              >
-                Review &amp; Post
-              </button>
+              <div className="flex gap-2 mt-3">
+                <button
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setShowPreview(true);
+                  }}
+                  disabled={generating || !draft}
+                  className="flex-1 py-2 text-sm text-white bg-linkedin rounded-lg hover:bg-blue-700 transition-colors disabled:opacity-40"
+                >
+                  Review &amp; Post
+                </button>
+                <button
+                  onClick={handleReject}
+                  disabled={rejecting}
+                  className="px-4 py-2 text-sm text-red-600 border border-red-200 rounded-lg hover:bg-red-50 transition-colors disabled:opacity-40"
+                >
+                  {rejecting ? "Dismissing..." : "Reject"}
+                </button>
+              </div>
             </div>
           )}
         </div>
       </div>
 
-      {showPreview && (
+      {showPreview && draft && (
         <PostPreview
           initialContent={draft}
           linkUrl={signal.url ?? undefined}

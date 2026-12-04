@@ -6,8 +6,8 @@ import { createPost } from "@/lib/linkedin";
 export async function GET() {
   const posts = await prisma.post.findMany({
     orderBy: { createdAt: "desc" },
-    take: 50,
-    include: { signal: true },
+    take: 100,
+    include: { signal: { select: { title: true, topic: true } } },
   });
   return NextResponse.json(posts);
 }

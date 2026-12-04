@@ -1,0 +1,80 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+// LinkedIn OAuth tokens for the single user
+model LinkedInAccount {
+  id           Int    @id @default(1)
+  accessToken  String
+  refreshToken String?
+  expiresAt    DateTime
+  linkedInId   String
+  name         String
+  headline     String?
+  avatarUrl    String?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
+
+// User profile + preferences that shape signal discovery and post tone
+model UserProfile {
+  id               Int      @id @default(1)
+  displayName      String   @default("")
+  role             String   @default("")   // e.g. "Solutions Architect"
+  industry         String   @default("")   // e.g. "Enterprise Software"
+  bio              String   @default("")   // short blurb used in post generation prompts
+  postingTone      String   @default("professional") // professional | casual | thought-leader
+  autoPostEnabled  Boolean  @default(false)
+  autoPostMaxPerDay Int     @default(1)
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  signalPreferences SignalPreference[]
+}
+
+// What signals/topics the app should watch for
+model SignalPreference {
+  id          Int         @id @default(autoincrement())
+  userId      Int         @default(1)
+  user        UserProfile @relation(fields: [userId], references: [id])
+  topic       String      // e.g. "AI", "enterprise software", "cloud infrastructure"
+  keywords    String      // comma-separated keywords
+  enabled     Boolean     @default(true)
+  createdAt   DateTime    @default(now())
+}
+
+// A fetched signal/current event that may become a post
+model Signal {
+  id          Int      @id @default(autoincrement())
+  title       String
+  summary     String
+  url         String?
+  source      String?  // e.g. "Reuters", "TechCrunch"
+  topic       String?
+  fetchedAt   DateTime @default(now())
+  expiresAt   DateTime // signals get stale
+
+  posts       Post[]
+}
+
+// A drafted or published LinkedIn post
+model Post {
+  id          Int       @id @default(autoincrement())
+  signalId    Int?
+  signal      Signal?   @relation(fields: [signalId], references: [id])
+  content     String    // the post text
+  mediaUrls   String?   // JSON array of media URLs
+  linkUrl     String?
+  status      String    @default("draft") // draft | queued | posted | failed
+  autoPosted  Boolean   @default(false)
+  linkedInPostId String?
+  postedAt    DateTime?
+  errorMsg    String?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+}

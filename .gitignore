@@ -1,0 +1,34 @@
+# dependencies
+node_modules/
+
+# env
+.env
+.env.local
+.env.*.local
+
+# Next.js
+.next/
+out/
+
+# database
+*.db
+*.db-shm
+*.db-wal
+prisma/migrations/
+
+# logs
+*.log
+dev.log
+
+# OS
+.DS_Store
+
+# TypeScript
+tsconfig.tsbuildinfo
+
+# systemd service (machine-specific)
+linkedin-poster.service
+
+# build
+dist/
+build/

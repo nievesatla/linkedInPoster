@@ -88,7 +88,7 @@ export async function createPost(
     },
   };
 
-  const res = await fetch(`${LINKEDIN_REST}/ugcPosts`, {
+  const res = await fetch(`${LINKEDIN_API}/ugcPosts`, {
     method: "POST",
     headers: {
       Authorization: `Bearer ${accessToken}`,

@@ -3,45 +3,44 @@ import { spawnSync } from "child_process";
 import { readFileSync } from "fs";
 import { join } from "path";
 
-function loadPostTips(): string {
+function loadFile(name: string): string {
   try {
-    return readFileSync(join(process.cwd(), "linkedinPostTips.md"), "utf8");
+    return readFileSync(join(process.cwd(), name), "utf8");
   } catch {
     return "";
   }
 }
 
 export async function POST(req: NextRequest) {
-  const { signal, profile } = await req.json();
-  const postTips = loadPostTips();
+  const { signal } = await req.json();
 
-  const prompt = `You write LinkedIn posts for ${profile?.displayName || "an SEI consultant"}.
+  const brief = loadFile("Alex_Nieves_Post_Writing_Brief.txt");
+  const postTips = loadFile("linkedinPostTips.md");
 
-About them:
-- Role: ${profile?.role || "Solutions Architect / Consultant"}
-- Industry: ${profile?.industry || "Enterprise IT Consulting"}
-- Bio: ${profile?.bio || "SEI consultant helping enterprise clients with technology strategy and implementation"}
-- Tone: ${profile?.postingTone || "professional"}
+  const prompt = `You are writing a LinkedIn post on behalf of Alex Nieves. Follow the brief below exactly.
 
-SEI (Systems Evolution Inc.) is a technology consulting firm. Posts should position the author as a knowledgeable consultant who can help clients navigate these market developments — subtly selling consulting capability without hard selling.
+--- WRITING BRIEF ---
+${brief}
 
-LinkedIn writing guidelines:
+--- ADDITIONAL STYLE GUIDELINES ---
 ${postTips}
 
-Write a LinkedIn post reacting to this signal:
-
+--- SIGNAL TO REACT TO ---
 Title: ${signal.title}
 Summary: ${signal.summary}
 ${signal.url ? `Source: ${signal.url}` : ""}
 ${signal.topic ? `Topic area: ${signal.topic}` : ""}
 
+Write a LinkedIn post reacting to this signal from Alex's practitioner perspective. Connect it to his work where it fits naturally. If it doesn't connect, speak to what it means for enterprise technology buyers.
+
 Requirements:
-- 150–300 words max
-- No em-dashes, no emojis, no hashtags
-- Sounds like a real person, not marketing copy
-- Do not start with "I"
-- Invite genuine engagement, not a rhetorical hook
-- Show consulting expertise without being a press release recap
+- 150 to 300 words
+- No em-dashes
+- No hype words, no engagement-bait closers
+- State the point up front, don't wind up
+- Concrete and practitioner-voiced
+- 0 to 3 relevant hashtags at the end only
+- Leave [METRIC] placeholders for any numbers you don't know
 
 Return only the post text, nothing else.`;
 

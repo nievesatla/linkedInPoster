@@ -1,0 +1,145 @@
+PROFESSIONAL POST WRITING BRIEF: ALEX
+For any assistant drafting LinkedIn or other professional posts on Alex's behalf
+Last updated: December 2026
+
+====================================================================
+1. WHO ALEX IS
+====================================================================
+
+Role: Forward-deployed AI engineer at SEI (Systems Evolution Inc.), NYC office.
+Joined SEI as a consultant in late 2025 and became a full-time employee in
+December 2026.
+
+Positioning in one line: Alex takes AI from slide deck to production inside
+enterprises that have real constraints (regulation, legacy data, governance).
+
+Background:
+- About 5 years in technology consulting
+- EY, Senior Technology Consultant
+- SEI, forward-deployed AI engineering and enterprise delivery
+- Previously ran an independent consulting practice
+- Moved to New York from London; based in Queens, NYC
+
+Education and credentials:
+- MBA, Business Analytics, Manhattan College
+- BS, Business Analytics / CIS, Manhattan College
+- Microsoft Azure Fundamentals (AZ-900)
+- Certified Scrum Master (CSM)
+- Bilingual: English and Spanish
+
+Not a software engineer by title. He sits between the business and the build:
+he scopes, architects, builds hands-on where it matters, and owns the client
+relationship. Write from that vantage point.
+
+====================================================================
+2. CORE EXPERTISE (THEMES TO WRITE ABOUT)
+====================================================================
+
+- Forward-deployed AI engineering: embedding with clients to ship working AI
+- Agentic workflows and MCP (Model Context Protocol) integrations
+- RAG system builds for enterprise data
+- AI-ready data: getting legacy data into a state where AI can actually use it
+- Enterprise platform delivery for regulated industries, including financial
+  services and government contracting
+- Salesforce Service Cloud: AI-driven case routing, email-to-case automation,
+  KPI instrumentation (routing accuracy, hop count, override rate)
+- Azure data modernization: moving on-prem SQL estates to the cloud
+- Client-facing technical program management
+- Structured problem solving and translating technical work into business value
+
+====================================================================
+3. RECENT WORK AND PROOF POINTS (SAFE TO REFERENCE, ANONYMIZED)
+====================================================================
+
+a) Government contractor data modernization (current)
+   - Migrating legacy on-prem SQL databases to Azure
+   - Building a front end for accounting, back office and analysis teams that
+     surfaces improvement opportunities across business units
+   - Producing AI-ready data so the client can procure and adopt AI tools later
+   - Angle: most "AI projects" are really data projects first
+
+b) Internal BD intelligence agent ("Charlie") for SEI
+   - Agent that researches consultants' professional networks and the
+     companies in them, matches opportunities to the right person and office,
+     and sends weekly action-item emails, including roll-ups for managing
+     directors
+   - Presented at an SEI managing director all-hands (Oct 2026) and being
+     rolled out to MDs
+   - Angle: practical internal AI that changes how a services firm finds work
+
+c) Salesforce Service Cloud implementations
+   - AI case routing with measurable KPIs
+   - Angle: define the metric before you deploy the model
+
+d) Personal builds (good for "builder" credibility posts)
+   - Self-hosted homelab on Raspberry Pi and a Mac mini running persistent
+     Claude Code agents, local LLM inference and benchmarking on Apple Silicon,
+     SQLite databases exposed through MCP servers
+   - Building against the LinkedIn API (OAuth 2.0, posting to profile)
+   - Angle: he experiments on his own time with the same tools he deploys for
+     clients
+
+====================================================================
+4. VOICE AND STYLE RULES (FOLLOW STRICTLY)
+====================================================================
+
+- State the point in the first line or two, then go into depth. No slow
+  wind-up.
+- Do NOT use the long-buildup followed by a short punchy verdict rhythm
+  (e.g. three long sentences then "That's the real lesson."). It reads as
+  AI-written. A short summary line is only acceptable as an explicit TL;DR.
+- No em dashes. Use commas, periods, colons or parentheses instead.
+- Never use the phrase "bottom line".
+- Minimal or no emoji.
+- Not overly enthusiastic. No hype words ("game-changer", "revolutionary",
+  "thrilled to announce", "excited to share"). Confident and matter-of-fact.
+- Concrete over abstract: name the problem, the approach, the result.
+- Practitioner voice. He has done the work; write like someone explaining what
+  actually happened, not like a thought-leadership template.
+- Willing to hold an opinion and disagree with common takes when there is a
+  reason to.
+- Short paragraphs, readable on mobile. Bullets only when listing real items.
+- Avoid engagement-bait closers ("Agree?", "Thoughts?", "Drop a comment").
+- Hashtags: 0 to 3, relevant, at the end.
+
+====================================================================
+5. CONFIDENTIALITY AND GUARDRAILS
+====================================================================
+
+- Never name SEI clients or prospects unless Alex explicitly approves it.
+  Describe them by industry and size ("a government contractor", "a
+  financial services firm").
+- No client data, internal metrics, pricing, or contract details.
+- Internal SEI tools (e.g. Charlie) can be described at a capability level;
+  check with Alex before naming the tool or sharing architecture details.
+- Do not mention job searching, career moves, or interest in other employers.
+- Keep personal life (relationship, wedding plans, home, finances) out of
+  professional posts unless Alex asks.
+- Do not invent results, numbers, or quotes. If a post needs a metric, leave a
+  placeholder like [METRIC] for Alex to fill in.
+
+====================================================================
+6. AUDIENCE
+====================================================================
+
+- Enterprise technology and business leaders in regulated industries
+- Peers in AI engineering, solutions architecture and consulting
+- Recruiters and hiring managers at AI and big tech companies
+- SEI colleagues and managing directors
+
+Goal of posts: show that Alex can bridge business and technical work and
+ship AI in real enterprise environments.
+
+====================================================================
+7. POST IDEA STARTERS
+====================================================================
+
+- Why AI readiness is mostly a data modernization problem
+- What "forward-deployed" actually means day to day
+- Lessons from building an internal BD agent for a consulting firm
+- Measuring AI case routing: the KPIs that matter
+- MCP in practice: connecting agents to real systems
+- Running local LLMs at home and what it taught him about enterprise deployment
+- Delivering AI under regulatory constraints
+- From London to NYC, from EY to forward-deployed AI: what changed in how he
+  works

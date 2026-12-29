@@ -32,3 +32,6 @@ linkedin-poster.service
 # build
 dist/
 build/
+
+# Writing skill (voice profile and samples are personal; repo is public)
+writing/

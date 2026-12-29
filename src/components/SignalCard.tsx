@@ -42,6 +42,7 @@ export default function SignalCard({
   const [draft, setDraft] = useState<string | null>(null);
   const [generating, setGenerating] = useState(false);
   const [rejecting, setRejecting] = useState(false);
+  const [take, setTake] = useState("");
 
   async function handleExpand() {
     setExpanded((v) => {
@@ -50,13 +51,13 @@ export default function SignalCard({
     });
   }
 
-  async function loadDraft() {
+  async function loadDraft(withTake = "") {
     setGenerating(true);
     try {
       const res = await fetch("/api/generate-post", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ signal, profile }),
+        body: JSON.stringify({ signal, profile, take: withTake }),
       });
       const data = await res.json();
       setDraft(data.content ?? "");
@@ -125,6 +126,27 @@ export default function SignalCard({
                     {draft ?? ""}
                   </p>
                 )}
+              </div>
+
+              {/* Alex's own opinion: the post gets rebuilt around it */}
+              <div className="mt-3" onClick={(e) => e.stopPropagation()}>
+                <label className="text-xs font-medium text-gray-500 block mb-1">
+                  Your take (optional)
+                </label>
+                <textarea
+                  value={take}
+                  onChange={(e) => setTake(e.target.value)}
+                  rows={3}
+                  placeholder="What do you actually think about this? Rough notes are fine."
+                  className="w-full text-sm border border-gray-200 rounded-lg p-2 focus:outline-none focus:ring-1 focus:ring-linkedin"
+                />
+                <button
+                  onClick={() => loadDraft(take)}
+                  disabled={generating || !take.trim()}
+                  className="mt-1 px-3 py-1.5 text-xs text-linkedin border border-blue-200 rounded-lg hover:bg-blue-50 transition-colors disabled:opacity-40"
+                >
+                  {generating ? "Writing..." : "Rewrite around my take"}
+                </button>
               </div>
 
               <div className="flex gap-2 mt-3">

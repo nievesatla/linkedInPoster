@@ -1,28 +1,34 @@
 # LinkedIn Poster — Task List
 
-## In Progress / Next Up
+## Done
 
-- [ ] Wire up real signal source — replace stub in `src/lib/signals.ts` with a live feed (RSS, NewsAPI, Perplexity Sonar, or similar). Decide source with Alex.
-- [ ] AI post generation — replace `generateDraftPost()` stub in `SignalCard.tsx` with a Claude API call that uses the user's profile (role, bio, tone) to write a contextually relevant post from the signal.
-- [ ] Define content feeding mechanism — how signals get created: manual entry, URL paste, news aggregator, cron job, or on-demand fetch.
+- [x] LinkedIn OAuth and posting via `/v2/ugcPosts` (first live post 2026-12-04)
+- [x] Signal source: Charlie BD database, read-only. Company news for Alex's open pursuits first, then companies where he has contacts (strength >= 0.5), last 14 days.
+- [x] AI post generation through the `claude` CLI (Sonnet 5.5), using the writing skill in `writing/` (git-ignored), Alex's voice profile, and the post writing brief
+- [x] Opinion-first posts: Alex's view leads, the news is context. Optional "Your take" box rebuilds the draft around his own position.
+- [x] Drafts page, signal rejection, user profile
+- [x] Login expiry reminder: daily 9 AM cron sends a Telegram message in the last 10 days before the token expires (current token expires 2027-02-02)
 
-## Setup / Auth
+## Next Up
 
-- [ ] LinkedIn OAuth setup — create app at https://www.linkedin.com/developers/apps, add "Share on LinkedIn" product, set redirect URI, populate `.env` from `.env.example`.
-- [ ] Tailscale serving — expose app on Tailscale Funnel or serve on 192.168.1.5:3002 and configure Tailscale access. Update `NEXT_PUBLIC_APP_URL` and `LINKEDIN_REDIRECT_URI` accordingly.
+- [ ] Lock down access. The app has no login and is exposed publicly through Tailscale Funnel. Move it to tailnet-only (`tailscale serve`) or add auth before anything else.
+- [ ] Second audit pass on drafts if banned patterns keep slipping through (negative parallelism, one-line closers).
+- [ ] Use `SignalPreference` topics to filter signals (currently ignored).
+- [ ] Manual "Refresh signals" button (signals cache for 4 hours).
 
-## Features to Build
+## On Hold
 
-- [ ] Media upload — implement LinkedIn Asset Upload API (`POST /v2/assets`) so posts can include images. `src/lib/linkedin.ts` has the `mediaAssetUrn` field ready; just needs the upload flow.
-- [ ] Auto-post scheduler — cron job or background worker that runs when `autoPostEnabled=true`, picks the best unposted signal, generates a post, and publishes it up to `autoPostMaxPerDay` times/day.
-- [ ] Post history page — `/posts` route showing all posted/drafted items with status, LinkedIn link, and performance notes.
-- [ ] Refresh token flow — LinkedIn tokens expire in 60 days. Implement token refresh using `refresh_token` in `src/app/api/auth/linkedin/route.ts`.
-- [ ] User characteristics editor — the Settings page has the shell; needs to be tied into the AI post generation so tone/role/bio actually shapes the output.
-- [ ] Signal expiry / refresh — signals expire after 4 hours. Add a manual "Refresh signals" button to the dashboard.
-- [ ] Error notifications — if auto-post fails, send a Telegram message via the bot.
+- [ ] Auto-post scheduler. Not turned on yet by Alex's choice. When built: auto-draft plus a Telegram approval ping, not blind posting. Respect `autoPostEnabled` and `autoPostMaxPerDay`.
+- [ ] Error notifications via Telegram when a post fails (pairs with the scheduler).
 
-## Polish
+## Backlog
 
+- [ ] Post history page: `/posts` route with status, LinkedIn link, and notes.
+- [ ] Image upload: LinkedIn Asset Upload API (`POST /v2/assets?action=registerUpload`). One media type per post, so an image replaces the article preview card. Low priority; the preview card is preferred for now.
 - [ ] Mobile-responsive check on the card grid.
 - [ ] Skeleton loading state while signals fetch.
 - [ ] Dark mode (optional).
+
+## Not Possible
+
+- Token refresh: LinkedIn doesn't issue refresh tokens to this app type. Reconnect manually every 60 days (the reminder covers it).

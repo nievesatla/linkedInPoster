@@ -42,12 +42,12 @@ The app runs as the systemd unit `linkedin-poster` (`linkedin-poster.service`, g
 
 **Signal flow** (`GET /api/signals` → `src/lib/signals.ts`):
 - The route returns cached `Signal` rows whose `expiresAt` is in the future. If none are left, it calls `fetchSignals()` and stores the results with a 4-hour expiry.
-- `fetchSignals()` is **not a stub**. It opens a separate project's database read-only through `better-sqlite3`: `/mnt/charlie/clt-bd-intel/data/charlie.db`, table `signals`, last 14 days, `strength >= 0.7`, top 20. That data belongs to the Charlie BD-intel project. Never write to it.
+- `fetchSignals()` is **not a stub**. It opens a separate project's database read-only through `better-sqlite3`: `/mnt/charlie/clt-bd-intel/data/charlie.db`, table `signals`, last 14 days, top 20: companies in Alex's open pursuits first, then companies where he holds contacts (strength >= 0.5). Pursuit status is used only for selection and never passed to the post prompt. That data belongs to the Charlie BD-intel project. Never write to it.
 - The `topics` argument (from `SignalPreference`) is currently ignored, so preferences don't filter signals yet.
 
 **Draft → publish flow:**
-- `SignalCard.tsx` builds the draft with `generateDraftPost()`, which is plain string interpolation. The planned Claude API replacement should use the `UserProfile` fields (role, industry, bio, postingTone).
-- `linkedinPostTips.md` (untracked) holds LinkedIn writing guidance meant to feed that prompt.
+- `SignalCard.tsx` calls `POST /api/generate-post` when a card is expanded, and again with `take` when Alex fills the "Your take" box.
+- `/api/generate-post` runs the `claude` CLI (full path, Sonnet 5.5, no tools, `cwd` = tmpdir so no CLAUDE.md is loaded) with the writing skill from `writing/` (git-ignored: the voice profile and samples are personal, and this repo is public), the brief `Alex_Nieves_Post_Writing_Brief.txt`, and the signal. Posts are opinion-first: Alex's view leads, the news is context.
 - `PostPreview.tsx` POSTs to `/api/posts` with `{ signalId, content, linkUrl, publish }`.
 - The route always creates a `Post` row first, with status `draft`, or `queued` if publishing. When publishing, it calls `createPost()` and then sets status to `posted` (with `linkedInPostId`) or to `failed` (with `errorMsg`).
 

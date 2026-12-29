@@ -9,6 +9,8 @@
 - [x] Drafts page, signal rejection, user profile
 - [x] Login expiry reminder: daily 9 AM cron sends a Telegram message in the last 10 days before the token expires (current token expires 2027-02-02)
 
+- [x] Website sync: after a post goes live, `scripts/publish-to-website.sh` adds it to the LinkedIn carousel on alexnieves (`src/data/linkedin-posts.json`) and pushes to the site's main (approved exception for this one file). Result reported on Telegram, log in `website-sync.log`. Needs the carousel PR (`claude/linkedin-carousel`) merged on the website first.
+
 ## Next Up
 
 - [ ] Lock down access. The app has no login and is exposed publicly through Tailscale Funnel. Move it to tailnet-only (`tailscale serve`) or add auth before anything else.

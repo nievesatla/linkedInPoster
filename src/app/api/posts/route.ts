@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { createPost } from "@/lib/linkedin";
+import { publishToWebsite } from "@/lib/website";
 
 // GET /api/posts — list recent posts
 export async function GET() {
@@ -47,6 +48,12 @@ export async function POST(req: NextRequest) {
       where: { id: post.id },
       data: { status: "posted", linkedInPostId, postedAt: new Date() },
     });
+    // Add it to the LinkedIn carousel on alexnieves (background job)
+    try {
+      publishToWebsite(linkedInPostId, content, updated.postedAt ?? new Date());
+    } catch (e) {
+      console.error("website sync failed to start:", e);
+    }
     return NextResponse.json(updated);
   } catch (err) {
     await prisma.post.update({

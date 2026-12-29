@@ -51,6 +51,8 @@ The app runs as the systemd unit `linkedin-poster` (`linkedin-poster.service`, g
 - `PostPreview.tsx` POSTs to `/api/posts` with `{ signalId, content, linkUrl, publish }`.
 - The route always creates a `Post` row first, with status `draft`, or `queued` if publishing. When publishing, it calls `createPost()` and then sets status to `posted` (with `linkedInPostId`) or to `failed` (with `errorMsg`).
 
+**Website sync** (`src/lib/website.ts` → `scripts/publish-to-website.sh`): when `/api/posts` publishes successfully, it starts a detached job that adds `{url, date, text}` to `src/data/linkedin-posts.json` in a dedicated clone of nievesatla/alexnieves (`.website-sync/`, git-ignored), runs the site's `npm run check:linkedin`, commits "Add LinkedIn post from <date>" (no attribution), and pushes to the site's main. Pushing to main is an exception Alex approved on 2026-12-29 for this file only; all other website changes go through PRs. URL format: `https://www.linkedin.com/feed/update/<urn>/`. Reports on Telegram using `BOT_TOKEN` from `.env`. Test with `DRY_RUN=1 BRANCH=<branch>`; it never pushes a non-main branch.
+
 **LinkedIn client** (`src/lib/linkedin.ts`):
 - Posts go to the legacy **`POST https://api.linkedin.com/v2/ugcPosts`** with the header `X-Restli-Protocol-Version: 2.0.0`. Not `/rest/`. The post ID comes back in the `x-restli-id` header.
 - The author URN is `urn:li:person:{linkedInId}`, where `linkedInId` is the OIDC `sub` from `/v2/userinfo`.

@@ -35,3 +35,6 @@ build/
 
 # Writing skill (voice profile and samples are personal; repo is public)
 writing/
+
+# Website sync clone (scripts/publish-to-website.sh)
+.website-sync/
